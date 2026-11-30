@@ -1,0 +1,32 @@
+# =========================================================
+# BUAA Campus & VPN Rule-Set (Classical)
+# 北航校园网与 VPN 专用分流规则集（全合一 Classical 版）
+# 适用于 Mihomo (Clash.Meta) / Clash Premium
+# =========================================================
+payload:
+  # ========= 北航 VPN 网关与直连鉴权 =========
+  - IP-CIDR,106.39.41.48/32,no-resolve
+  - DOMAIN,vpn.buaa.edu.cn
+
+  # ========= 北航主域名与关键词 =========
+  - DOMAIN-SUFFIX,buaa.edu.cn
+  - DOMAIN-KEYWORD,buaa
+  - DOMAIN-KEYWORD,beihang
+
+  # ========= 学术数据库与校内专享服务 =========
+  - DOMAIN-SUFFIX,cnki.net
+  - DOMAIN-SUFFIX,astm.org
+  - DOMAIN-SUFFIX,gtarsc.com
+  - DOMAIN-SUFFIX,beihangsoft.cn
+  - DOMAIN-SUFFIX,fengrubei.net
+
+  # ========= 北航校内主要 IP 段 =========
+  - IP-CIDR,10.0.0.0/8,no-resolve
+  - IP-CIDR,172.17.176.0/24,no-resolve
+  - IP-CIDR,172.19.90.0/24,no-resolve
+  - IP-CIDR,172.19.104.254/32,no-resolve
+  - IP-CIDR,211.71.15.0/24,no-resolve
+  - IP-CIDR,219.224.0.0/16,no-resolve
+  - IP-CIDR,115.25.142.0/24,no-resolve
+  - IP-CIDR,202.112.131.0/24,no-resolve
+  - IP-CIDR,202.112.132.0/24,no-resolve

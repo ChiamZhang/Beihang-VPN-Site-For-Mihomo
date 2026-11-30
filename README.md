@@ -1,0 +1,172 @@
+# 🎓 Beihang-VPN-Site-For-Mihomo
+
+> 专为 **Mihomo (Clash.Meta)** / **Clash Verge Rev** / **Clash Party** / **OpenClash** 打造的北京航空航天大学（BUAA）校园网、WebVPN、EZ4Connect 及学术资源分流规则集。
+
+[![GitHub License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Mihomo](https://img.shields.io/badge/Mihomo-Rule--Set-brightgreen.svg)](https://wiki.metacubex.one)
+[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/ChiamZhang/Beihang-VPN-Site-For-Mihomo)
+
+---
+
+## 📖 简介
+
+在校外或通过 TUN 模式使用代理客户端时，北航师生常面临两类典型痛点：
+1. **TUN 回环死锁**：使用 [EZ4Connect](https://github.com/ZJUT/EZ4Connect) 等本地代理客户端转发北航 EasyConnect 流量时，若 TUN 模式未对本地核心进程和 VPN 网关进行最高优直连放行，会导致请求陷入无限死循环；
+2. **校内资源与学术数据库分流**：知网（CNKI）、ASTM、国泰安（CSMAR）等数据库由校方购买 IP 访问权，需强制走校内网络，而普通公网流量则需走正常代理或直连。
+
+本项目将北航全系域名、校内专享学术资源、院系机房 IP 段以及 VPN 防回环规则独立抽取为标准的 **Mihomo Rule-Set**，便于在各类客户端中一行配置、即开即用。
+
+---
+
+## 📂 规则集清单
+
+| 规则集文件 | 行为 (Behavior) | 适用场景 / 包含内容 | 推荐策略 |
+| :--- | :--- | :--- | :--- |
+| **[`buaa.yaml`](./buaa.yaml)** | `classical` | **【全合一 · 强烈推荐】** 包含北航域名、校内重点机房/科研 IP 段、知网/学术数据库与 VPN 鉴权。 | `🏫 校园网` / `DIRECT` |
+| **[`buaa-domain.yaml`](./buaa-domain.yaml)** | `domain` | 纯域名列表（`buaa.edu.cn`、知网、ASTM、国泰安、冯如杯等）。 | `🏫 校园网` |
+| **[`buaa-ip.yaml`](./buaa-ip.yaml)** | `ipcidr` | 纯 IP 网段列表（覆盖 `10.0.0.0/8` 及校内各大实验室/GPU 服务器）。 | `🏫 校园网` |
+| **[`buaa-vpn.yaml`](./buaa-vpn.yaml)** | `classical` | **防回环专用规则**（放行 EZ4Connect / EasyConnect 进程及 VPN 网关 `106.39.41.48/32`）。 | `DIRECT` **(最高优)** |
+
+> 注：各规则集均同时提供 `.yaml` 与 `.txt` 格式，两者内容完全一致。
+
+---
+
+## 🚀 快速上手配置指南
+
+### 1. 添加 Rule Providers
+
+在 Mihomo / Clash 配置文件中的 `rule-providers` 节点添加：
+
+```yaml
+rule-providers:
+  # 北航综合校园网分流规则集
+  buaa_rule:
+    type: http
+    behavior: classical
+    format: yaml
+    url: "https://cdn.jsdelivr.net/gh/ChiamZhang/Beihang-VPN-Site-For-Mihomo@main/buaa.yaml"
+    path: ./ruleset/buaa.yaml
+    interval: 86400
+
+  # （可选）北航防回环直连规则集（TUN 模式防死循环必备）
+  buaa_vpn_rule:
+    type: http
+    behavior: classical
+    format: yaml
+    url: "https://cdn.jsdelivr.net/gh/ChiamZhang/Beihang-VPN-Site-For-Mihomo@main/buaa-vpn.yaml"
+    path: ./ruleset/buaa_vpn.yaml
+    interval: 86400
+```
+
+> 提示：若国内访问 GitHub 较慢，推荐使用上方提供的 `cdn.jsdelivr.net` 高速 CDN 地址。
+
+---
+
+### 2. 添加 Proxy Groups（策略组）与本地代理节点
+
+若你在本地运行了 **EZ4Connect**（默认本地 Socks5 端口为 `11080`）：
+
+```yaml
+proxies:
+  - name: "🖥 EZ4Connect"
+    type: socks5
+    server: 127.0.0.1
+    port: 11080
+    udp: true
+
+proxy-groups:
+  - name: "🏫 校园网"
+    type: select
+    proxies:
+      - "DIRECT"          # 在校内直连时选此项
+      - "🖥 EZ4Connect"   # 在校外通过 EZ4Connect 穿透时选此项
+```
+
+---
+
+### 3. 配置 Rules（分流规则顺序）
+
+请务必注意**规则上下顺序**（防回环规则必须置顶！）：
+
+```yaml
+rules:
+  # 1. 最高优：防回环放行（严禁走代理，必须 DIRECT，防止 TUN 死锁）
+  - RULE-SET,buaa_vpn_rule,DIRECT
+
+  # 2. 校园网与校内学术资源导流
+  - RULE-SET,buaa_rule,🏫 校园网
+
+  # 3. 其他常规规则...
+  - GEOIP,CN,DIRECT
+  - MATCH,🐟 漏网之鱼
+```
+
+---
+
+## 🌐 进阶网络优化推荐
+
+### 1. Fake-IP 过滤名单
+
+在 `dns.fake-ip-filter` 中加入教育网域名，确保返回真实校内 IP 解析，避免内网服务认证异常：
+
+```yaml
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-filter:
+    - "+.buaa.edu.cn"
+    - "vpn.buaa.edu.cn"
+    - "+.edu.cn"
+    - "+.ac.cn"
+```
+
+### 2. 补充校内 DNS
+
+在 `dns.nameserver` 中补充北航校园网权威 DNS 服务器：
+
+```yaml
+dns:
+  nameserver:
+    - 202.112.128.50  # 北航校园网官方主 DNS
+    - 223.5.5.5
+    - 119.29.29.29
+```
+
+---
+
+## 📑 规则收录明细对照表
+
+<details>
+<summary><b>点击展开查看已收录的北航重点校内 IP 段与服务用途</b></summary>
+
+| IP / 域名 | 所属单位 / 服务系统 |
+| :--- | :--- |
+| `106.39.41.48/32` | 北航 EasyConnect VPN 官方网关与主鉴权服务器 |
+| `vpn.buaa.edu.cn` | 北航 WebVPN 门户 |
+| `buaa.edu.cn` | 北航全量二级域名（教务、选课、智慧北航、财务等） |
+| `cnki.net` | 中国知网全家桶（校内 IP 免费查重与论文下载） |
+| `astm.org` | ASTM 国际标准与材料工程数据库 |
+| `gtarsc.com` | 国泰安金融与经管数据库 |
+| `beihangsoft.cn` | 软件学院官方站与实习就业直通 |
+| `fengrubei.net` | 北航“冯如杯”竞赛官网 |
+| `10.0.0.0/8` | 北航校内全网段 10.x 局域网（涵盖各大楼宇/宿舍） |
+| `172.17.176.0/24` | 物理学院软物质实验室机房 |
+| `172.19.90.0/24` | 航空科学与工程学院 / 材料学院集群 |
+| `172.19.104.254/32`| 空间与环境学院仪器数据终端 |
+| `211.71.15.0/24` | 沙河校区机房 / 虚拟现实国家重点实验室 GPU 节点 |
+| `219.224.0.0/16` | 机械学院办公内网 + 嵌入式系统实验室 + VRCG 实验室 |
+| `115.25.142.0/24` | 计算机学院高性能计算与 GPU 平台 |
+| `202.112.131.0/24`| TD 交通查询与科研服务系统 |
+| `202.112.132.0/24`| 教学成果与教职工科研申报系统 |
+
+</details>
+
+---
+
+## 🤝 贡献与反馈
+
+若发现新的北航校内 IP 段、学科专享数据库或域名有遗漏，欢迎提交 Issue 或 Pull Request 扩充！
+
+## 📄 开源许可证
+
+本项目基于 [MIT License](LICENSE) 协议开源。
