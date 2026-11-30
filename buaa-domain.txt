@@ -1,8 +1,0 @@
-payload:
-  - 'vpn.buaa.edu.cn'
-  - '+.buaa.edu.cn'
-  - '+.beihangsoft.cn'
-  - '+.fengrubei.net'
-  - '+.cnki.net'
-  - '+.astm.org'
-  - '+.gtarsc.com'
